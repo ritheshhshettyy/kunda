@@ -117,7 +117,7 @@ const SevaList = () => {
 
         {/* Seva Cards Grid */}
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
-          {sevaList.map((seva) => (
+          {sevas.map((seva) => (
             <Card 
               key={seva.id} 
               className="group hover:shadow-2xl transition-all duration-300 transform hover:-translate-y-2 border border-orange-100 overflow-hidden"
