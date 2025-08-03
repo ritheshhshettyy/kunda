@@ -1,26 +1,105 @@
-import React, { useState } from 'react';
-import { sevaList } from '../data/mock';
+import React, { useState, useEffect } from 'react';
 import { Button } from './ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/card';
 import { Clock, IndianRupee, Calendar, CheckCircle } from 'lucide-react';
 import { useToast } from '../hooks/use-toast';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
 const SevaList = () => {
+  const [sevas, setSevas] = useState([]);
   const [selectedSeva, setSelectedSeva] = useState(null);
+  const [loading, setLoading] = useState(true);
   const { toast } = useToast();
 
-  const handleSevaBooking = (seva) => {
-    // Mock booking functionality
-    toast({
-      title: "Seva Booked Successfully! 🙏",
-      description: `Your ${seva.name} has been booked. You will receive confirmation details shortly.`,
-      duration: 4000,
-    });
-    setSelectedSeva(seva);
+  // Fetch sevas from API
+  useEffect(() => {
+    const fetchSevas = async () => {
+      try {
+        const response = await fetch(`${BACKEND_URL}/api/seva`);
+        if (response.ok) {
+          const data = await response.json();
+          setSevas(data);
+        } else {
+          console.error('Failed to fetch sevas');
+        }
+      } catch (error) {
+        console.error('Error fetching sevas:', error);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    fetchSevas();
+  }, []);
+
+  const handleSevaBooking = async (seva) => {
+    // For now, show a booking modal/form
+    // In a real implementation, you'd show a form to collect devotee details
+    const devoteeName = prompt("Enter your name:");
+    const devoteeEmail = prompt("Enter your email:");
+    const devoteePhone = prompt("Enter your phone number:");
     
-    // Reset selection after 2 seconds
-    setTimeout(() => setSelectedSeva(null), 2000);
+    if (!devoteeName || !devoteeEmail || !devoteePhone) {
+      toast({
+        title: "Booking Cancelled",
+        description: "All details are required for booking.",
+        variant: "destructive",
+      });
+      return;
+    }
+
+    try {
+      const bookingData = {
+        seva_id: seva._id,
+        devotee_name: devoteeName,
+        email: devoteeEmail,
+        phone: devoteePhone,
+        booking_date: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 7 days from now
+      };
+
+      const response = await fetch(`${BACKEND_URL}/api/seva/book`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(bookingData)
+      });
+
+      if (response.ok) {
+        const result = await response.json();
+        toast({
+          title: "Seva Booked Successfully! 🙏",
+          description: `Your ${seva.name} has been booked. Check your email for confirmation details.`,
+          duration: 5000,
+        });
+        setSelectedSeva(seva);
+        setTimeout(() => setSelectedSeva(null), 3000);
+      } else {
+        const error = await response.json();
+        throw new Error(error.detail || 'Booking failed');
+      }
+    } catch (error) {
+      console.error('Booking error:', error);
+      toast({
+        title: "Booking Failed",
+        description: error.message || "Please try again later.",
+        variant: "destructive",
+      });
+    }
   };
+
+  if (loading) {
+    return (
+      <section id="seva" className="py-20 bg-white">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+          <div className="text-center">
+            <p className="text-xl text-gray-600">Loading seva services...</p>
+          </div>
+        </div>
+      </section>
+    );
+  }
 
   return (
     <section id="seva" className="py-20 bg-white">
