@@ -5,6 +5,8 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from './ui/
 import { MapPin, Phone, Mail, Clock, Star, Send } from 'lucide-react';
 import { useToast } from '../hooks/use-toast';
 
+const BACKEND_URL = process.env.REACT_APP_BACKEND_URL;
+
 const Contact = () => {
   const [formData, setFormData] = useState({
     name: '',
@@ -12,6 +14,7 @@ const Contact = () => {
     phone: '',
     message: ''
   });
+  const [submitting, setSubmitting] = useState(false);
   const { toast } = useToast();
 
   const handleInputChange = (e) => {
@@ -21,15 +24,40 @@ const Contact = () => {
     });
   };
 
-  const handleSubmit = (e) => {
+  const handleSubmit = async (e) => {
     e.preventDefault();
-    // Mock form submission
-    toast({
-      title: "Message Sent Successfully! 🙏",
-      description: "Thank you for reaching out. We will get back to you soon with blessings of Lord Kundeshwara.",
-      duration: 4000,
-    });
-    setFormData({ name: '', email: '', phone: '', message: '' });
+    setSubmitting(true);
+
+    try {
+      const response = await fetch(`${BACKEND_URL}/api/contact`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(formData)
+      });
+
+      if (response.ok) {
+        toast({
+          title: "Message Sent Successfully! 🙏",
+          description: "Thank you for reaching out. We will get back to you soon with blessings of Lord Kundeshwara.",
+          duration: 5000,
+        });
+        setFormData({ name: '', email: '', phone: '', message: '' });
+      } else {
+        const error = await response.json();
+        throw new Error(error.detail || 'Failed to send message');
+      }
+    } catch (error) {
+      console.error('Contact form error:', error);
+      toast({
+        title: "Message Failed to Send",
+        description: error.message || "Please try again later.",
+        variant: "destructive",
+      });
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   const contactDetails = [
