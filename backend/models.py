@@ -1,23 +1,30 @@
-from pydantic import BaseModel, Field, EmailStr
-from typing import Optional, Dict, Any
+from pydantic import BaseModel, Field, EmailStr, field_validator
+from typing import Optional, Dict, Any, Annotated
 from datetime import datetime
 from bson import ObjectId
 import uuid
 
 class PyObjectId(ObjectId):
     @classmethod
-    def __get_validators__(cls):
-        yield cls.validate
+    def __get_pydantic_core_schema__(cls, source_type, handler):
+        from pydantic_core import core_schema
+        return core_schema.with_info_plain_validator_function(
+            cls._validate,
+            serialization=core_schema.to_string_ser_schema(),
+        )
 
     @classmethod
-    def validate(cls, v):
-        if not ObjectId.is_valid(v):
-            raise ValueError("Invalid objectid")
-        return ObjectId(v)
+    def _validate(cls, v, info):
+        if isinstance(v, ObjectId):
+            return v
+        if isinstance(v, str) and ObjectId.is_valid(v):
+            return ObjectId(v)
+        raise ValueError("Invalid ObjectId")
 
     @classmethod
-    def __get_pydantic_json_schema__(cls, field_schema):
+    def __get_pydantic_json_schema__(cls, field_schema, handler):
         field_schema.update(type="string")
+        return field_schema
 
 # Seva Models
 class Seva(BaseModel):
